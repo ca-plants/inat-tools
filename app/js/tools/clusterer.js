@@ -209,13 +209,25 @@ export class Clusterer {
  * @returns {import("geojson").Feature<import("geojson").LineString>[]}
  */
 function convertToLineStrings(mixedData) {
-  if (
-    mixedData.type === "Feature" &&
-    mixedData.geometry.type === "LineString"
-  ) {
-    // @ts-ignore
-    return [mixedData];
+  if (mixedData.type !== "Feature") {
+    throw new Error(`${mixedData.type}`);
   }
-  // TODO: implement this if the situation arises.
-  throw new Error(JSON.stringify(mixedData));
+  switch (mixedData.geometry.type) {
+    case "LineString":
+      return [
+        /** @type {import("geojson").Feature<import("geojson").LineString>} */ (
+          mixedData
+        ),
+      ];
+    case "MultiLineString": {
+      const feature =
+        /** @type {import("geojson").Feature<import("geojson").MultiLineString>} */ (
+          mixedData
+        );
+      const ls = feature.geometry.coordinates.map((c) =>
+        turf.lineString(c, feature.properties),
+      );
+      return ls;
+    }
+  }
 }
